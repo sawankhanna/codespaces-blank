@@ -2,6 +2,11 @@ import { useEffect, useRef } from 'react';
 
 export default function Modal({ open, onClose, title, children }) {
   const panelRef = useRef(null);
+  const onCloseRef = useRef(onClose);
+
+  useEffect(() => {
+    onCloseRef.current = onClose;
+  }, [onClose]);
 
   useEffect(() => {
     if (!open) return;
@@ -10,22 +15,19 @@ export default function Modal({ open, onClose, title, children }) {
     document.body.style.overflow = 'hidden';
 
     // focus first input in modal for accessibility
-    const timer = setTimeout(() => {
-      const el = panelRef.current && panelRef.current.querySelector('input, textarea, select, button');
-      if (el && typeof el.focus === 'function') el.focus();
-    }, 50);
+    const el = panelRef.current && panelRef.current.querySelector('input, textarea, select');
+    if (el && typeof el.focus === 'function') el.focus();
 
     const onKey = (e) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape') onCloseRef.current();
     };
     window.addEventListener('keydown', onKey);
 
     return () => {
-      clearTimeout(timer);
       document.body.style.overflow = prev;
       window.removeEventListener('keydown', onKey);
     };
-  }, [open, onClose]);
+  }, [open]);
 
   if (!open) return null;
 

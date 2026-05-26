@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createProject,
   createRequirement,
@@ -51,6 +51,7 @@ function App() {
   const [deployments, setDeployments] = useState([]);
   const [maintenanceItems, setMaintenanceItems] = useState([]);
   const [statusMessage, setStatusMessage] = useState('');
+  const statusTimeoutRef = useRef(null);
 
   const [projectForm, setProjectForm] = useState({
     name: '',
@@ -113,6 +114,12 @@ function App() {
   useEffect(() => {
     getTemplates().then((res) => setTemplates(res.data));
     refreshProjects();
+
+    return () => {
+      if (statusTimeoutRef.current) {
+        clearTimeout(statusTimeoutRef.current);
+      }
+    };
   }, []);
 
   const refreshProjects = async () => {
@@ -245,6 +252,13 @@ function App() {
       setStatusMessage(`Created project ${res.data.name}.`);
       setProjectForm({ name: '', description: '', methodology: projectForm.methodology, selectedPhases: [] });
       await refreshProjects();
+      if (statusTimeoutRef.current) {
+        clearTimeout(statusTimeoutRef.current);
+      }
+      statusTimeoutRef.current = window.setTimeout(() => {
+        setStatusMessage('');
+        statusTimeoutRef.current = null;
+      }, 3000);
       return { success: true, project: res.data };
     } catch (err) {
       console.error('createProject error', err);
