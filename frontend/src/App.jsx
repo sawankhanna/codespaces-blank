@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
 import {
   createProject,
+  updateProject,
+  deleteProject,
   createRequirement,
   createDesign,
   createDeployment,
@@ -59,7 +61,8 @@ function App() {
     methodology: 'waterfall',
     selectedPhases: []
   });
-  const [isCreateModalOpen, setIsCreateModalOpen] = useState(false);
+  const [isProjectModalOpen, setIsProjectModalOpen] = useState(false);
+  const [editingProject, setEditingProject] = useState(null);
   const [user, setUser] = useState({ name: 'Demo User', email: 'demo@example.com', avatar: 'https://i.pravatar.cc/48' });
   const [isProfileOpen, setIsProfileOpen] = useState(false);
   const [isPrefsOpen, setIsPrefsOpen] = useState(false);
@@ -125,6 +128,28 @@ function App() {
   const refreshProjects = async () => {
     const res = await getProjects();
     setProjects(res.data);
+  };
+
+  const showStatusMessage = (message) => {
+    if (statusTimeoutRef.current) {
+      clearTimeout(statusTimeoutRef.current);
+    }
+    setStatusMessage(message);
+    statusTimeoutRef.current = window.setTimeout(() => {
+      setStatusMessage('');
+      statusTimeoutRef.current = null;
+    }, 3000);
+  };
+
+  const openProjectModal = (project = null) => {
+    setEditingProject(project);
+    setProjectForm({
+      name: project?.name || '',
+      description: project?.description || '',
+      methodology: project?.methodology || 'waterfall',
+      selectedPhases: project?.selectedPhases ? JSON.parse(project.selectedPhases) : []
+    });
+    setIsProjectModalOpen(true);
   };
 
   const filteredProjects = useMemo(() => {
@@ -248,17 +273,21 @@ function App() {
     };
 
     try {
-      const res = await createProject(payload);
-      setStatusMessage(`Created project ${res.data.name}.`);
-      setProjectForm({ name: '', description: '', methodology: projectForm.methodology, selectedPhases: [] });
-      await refreshProjects();
-      if (statusTimeoutRef.current) {
-        clearTimeout(statusTimeoutRef.current);
+      let res;
+      if (editingProject) {
+        res = await updateProject(editingProject.id, payload);
+        showStatusMessage(`Updated project ${res.data.name}.`);
+      } else {
+        res = await createProject(payload);
+        showStatusMessage(`Created project ${res.data.name}.`);
       }
-      statusTimeoutRef.current = window.setTimeout(() => {
-        setStatusMessage('');
-        statusTimeoutRef.current = null;
-      }, 3000);
+      setProjectForm({ name: '', description: '', methodology: projectForm.methodology, selectedPhases: [] });
+      setEditingProject(null);
+      setIsProjectModalOpen(false);
+      await refreshProjects();
+      if (editingProject && selectedProject?.id === editingProject.id) {
+        setSelectedProject(res.data);
+      }
       return { success: true, project: res.data };
     } catch (err) {
       console.error('createProject error', err);
@@ -270,8 +299,23 @@ function App() {
 
   const handleLogout = () => {
     setSelectedProject(null);
-    setStatusMessage('Logged out (demo)');
+    showStatusMessage('Logged out (demo)');
     // In a real app you'd clear auth tokens and redirect
+  };
+
+  const handleDeleteProject = async (projectId) => {
+    if (!window.confirm('Delete this project?')) return;
+    try {
+      await deleteProject(projectId);
+      if (selectedProject?.id === projectId) {
+        setSelectedProject(null);
+      }
+      await refreshProjects();
+      showStatusMessage('Project deleted successfully.');
+    } catch (err) {
+      const message = err?.response?.data?.error || err.message || String(err);
+      showStatusMessage(`Error deleting project: ${message}`);
+    }
   };
 
   const handleRequirementSubmit = async (event) => {
@@ -527,7 +571,7 @@ function App() {
             )}
 
             {section === 'planning' && (
-              <div className="grid gap-6 xl:grid-cols-[1.35fr_0.9fr]">
+              <div className="grid gap-6 items-start xl:grid-cols-[1.35fr_0.9fr]">
                 <section className="rounded-[2rem] border border-slate-200 bg-white p-6 shadow-sm">
                   <div className="flex items-start justify-between">
                     <div>
@@ -535,7 +579,7 @@ function App() {
                       <p className="mt-2 text-sm text-slate-600">View existing projects or create a new one.</p>
                     </div>
                     <div>
-                      <button onClick={() => setIsCreateModalOpen(true)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Create Project</button>
+                      <button onClick={() => openProjectModal(null)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white hover:bg-sky-700">Create Project</button>
                     </div>
                   </div>
                   <p className="mt-4 text-sm text-slate-500">Use the button to open the project creation modal.</p>
@@ -553,18 +597,33 @@ function App() {
                       {projects.length > 0 && filteredProjects.length > 0 && (
                         <div className="space-y-4">
                           {filteredProjects.map((project) => (
-                            <div key={project.id} className="rounded-3xl border border-slate-200 bg-slate-50 p-5">
+                            <div key={project.id} className="rounded-3xl border border-slate-200 bg-white p-6 shadow-sm transition hover:-translate-y-0.5 hover:shadow-md">
                               <div className="flex flex-col gap-4 sm:flex-row sm:items-start sm:justify-between">
-                                <div>
-                                  <p className="text-lg font-semibold text-slate-900">{project.name}</p>
-                                  <p className="mt-2 text-sm text-slate-600">{project.description}</p>
-                                  <span className="mt-3 inline-flex rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700">{project.methodology}</span>
+                                <div className="min-w-0 flex-1">
+                                  <div className="flex flex-col gap-3 sm:flex-row sm:items-start sm:justify-between">
+                                    <div className="min-w-0">
+                                      <p className="text-xl font-semibold text-slate-900 truncate">{project.name}</p>
+                                      <p className="mt-2 text-sm leading-6 text-slate-600">{project.description}</p>
+                                    </div>
+                                    <span className="inline-flex shrink-0 rounded-full bg-sky-100 px-3 py-1 text-xs font-semibold text-sky-700">{project.methodology}</span>
+                                  </div>
                                 </div>
-                                <button type="button" onClick={() => { setSelectedProject(project); setSection('requirements'); }} className="self-start rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 transition hover:bg-slate-100">Select</button>
+                                <div className="flex flex-wrap items-center justify-end gap-2">
+                                  <button type="button" onClick={() => { setSelectedProject(project); setSection('requirements'); }} className="inline-flex items-center gap-2 rounded-full bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm transition hover:bg-slate-800">
+                                    <svg viewBox="0 0 20 20" className="h-4 w-4" fill="currentColor" aria-hidden="true"><path d="M10 18a8 8 0 100-16 8 8 0 000 16zm1.33-9.97l-2.5 2.5a.75.75 0 01-1.06 0l-1-1a.75.75 0 011.06-1.06l.47.47 1.97-1.97a.75.75 0 111.06 1.06z" /></svg>
+                                    Select
+                                  </button>
+                                  <button type="button" onClick={() => openProjectModal(project)} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-slate-200 bg-white text-slate-700 shadow-sm transition hover:bg-slate-100" aria-label="Edit project">
+                                    <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path d="M4.5 15.5v2.5h2.5l7.3-7.3-2.5-2.5L4.5 15.5zm11.4-9.4a1.2 1.2 0 00-1.7 0l-1 1 2.5 2.5 1-1a1.2 1.2 0 000-1.7l-1.8-1.8z" /></svg>
+                                  </button>
+                                  <button type="button" onClick={() => handleDeleteProject(project.id)} className="inline-flex h-10 w-10 items-center justify-center rounded-full border border-rose-200 bg-rose-50 text-rose-600 shadow-sm transition hover:bg-rose-100" aria-label="Delete project">
+                                    <svg viewBox="0 0 20 20" className="h-5 w-5" fill="currentColor" aria-hidden="true"><path fillRule="evenodd" d="M6 7a1 1 0 011-1h6a1 1 0 011 1v9a2 2 0 01-2 2H8a2 2 0 01-2-2V7zm3-3a1 1 0 00-.707.293l-.293.293H5a1 1 0 100 2h10a1 1 0 100-2h-2.293l-.293-.293A1 1 0 0011 4H9z" clipRule="evenodd" /></svg>
+                                  </button>
+                                </div>
                               </div>
-                              <div className="mt-4 flex flex-wrap gap-2">
+                              <div className="mt-5 flex flex-wrap gap-2 border-t border-slate-200 pt-4">
                                 {(JSON.parse(project.selectedPhases || '[]') || []).map((phase) => (
-                                  <span key={phase} className="inline-flex rounded-full bg-white px-3 py-1 text-xs font-medium text-slate-700 shadow-sm">{phase}</span>
+                                  <span key={phase} className="inline-flex rounded-full bg-slate-100 px-3 py-1 text-xs font-medium text-slate-700">{phase}</span>
                                 ))}
                               </div>
                             </div>
@@ -574,8 +633,8 @@ function App() {
                     </div>
                   </section>
                 </aside>
-                <Modal open={isCreateModalOpen} onClose={() => setIsCreateModalOpen(false)} title="Create a new project">
-                  <form className="mt-1 space-y-5" onSubmit={async (e) => { const result = await handleProjectSubmit(e); if (result.success) setIsCreateModalOpen(false); }}>
+                <Modal open={isProjectModalOpen} onClose={() => setIsProjectModalOpen(false)} title={editingProject ? 'Edit project' : 'Create a new project'}>
+                  <form className="mt-1 space-y-5" onSubmit={async (e) => { const result = await handleProjectSubmit(e); if (result.success) setIsProjectModalOpen(false); }}>
                     <div>
                       <label className="block text-sm font-semibold text-slate-700">Project Name</label>
                       <input
@@ -632,7 +691,7 @@ function App() {
                       </div>
                     )}
                     <div className="flex justify-end">
-                      <button type="button" onClick={() => setIsCreateModalOpen(false)} className="rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 mr-2">Cancel</button>
+                      <button type="button" onClick={() => setIsProjectModalOpen(false)} className="rounded-2xl border border-slate-300 bg-white px-4 py-2 text-sm font-semibold text-slate-700 hover:bg-slate-100 mr-2">Cancel</button>
                       <button type="submit" className="inline-flex items-center justify-center rounded-2xl bg-sky-600 px-5 py-3 text-sm font-semibold text-white transition hover:bg-sky-700 focus:outline-none focus:ring-2 focus:ring-sky-400">Create Project</button>
                     </div>
                   </form>

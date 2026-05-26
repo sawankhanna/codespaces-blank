@@ -1,18 +1,21 @@
 # Project Management App MVP
 
-A full stack IT/Computer Science & Engineering project management application focused on managing SDLC phases with methodology templates.
+A full-stack SDLC project management application built as an MVP for tracking project planning, requirements, and methodology-driven workflows.
 
-## MVP Scope
-- Core planning module with project creation and methodology selection
-- Requirement gathering and analysis section
-- Support for Waterfall, Agile, and Hybrid templates
-- Separate templates for each methodology
-- Simple client/internal team workflow
+**Updated:** May 26, 2026
+
+## What it includes
+- Project creation with methodology selection (Waterfall, Agile, Hybrid)
+- Project list with editable project configuration
+- Delete projects with related cleanup
+- Requirements, design, task, test case, deployment, and maintenance sections wired to the selected project
+- Responsive planning UI with improved project list presentation
+- Backend API built with Node.js, Express, and SQLite
 
 ## Architecture
-- Frontend: React + Vite
+- Frontend: React + Vite + Tailwind CSS
 - Backend: Node.js + Express
-- Database: SQLite for a lightweight MVP
+- Database: SQLite for lightweight local persistence
 
 ## Run locally
 
@@ -20,7 +23,7 @@ A full stack IT/Computer Science & Engineering project management application fo
 ```bash
 cd backend
 npm install
-node index.js
+npm run dev
 ```
 
 ### Frontend
@@ -30,8 +33,17 @@ npm install
 npm run dev
 ```
 
-## Next steps
-- Add design, development, testing, deployment, and maintenance modules
-- Support optional phase selection per project and methodology
-- Create client and team workflows for project delivery
-- Add authentication and role-based access
+The frontend is configured to proxy `/api` requests to `http://localhost:4000` in `frontend/vite.config.js`.
+
+## Notes
+- Project CRUD now supports create, update, and delete operations.
+- Project detail sections refresh automatically when a project is selected.
+- The project creation/edit modal includes smarter focus behavior and improved UX.
+- The planning section UI has been refined for consistent card layout and alignment.
+
+## Future improvements
+- Add authentication and role-based access control
+- Improve team collaboration workflows and permissions
+- Add persistent user accounts and project assignments
+- Add richer reporting and timeline views
+- Implement a production-ready deployment setup

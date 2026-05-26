@@ -10,6 +10,8 @@ const apiClient = axios.create({
 export const getTemplates = () => apiClient.get('/templates');
 export const getProjects = () => apiClient.get('/projects');
 export const createProject = (payload) => apiClient.post('/projects', payload);
+export const updateProject = (projectId, payload) => apiClient.put(`/projects/${projectId}`, payload);
+export const deleteProject = (projectId) => apiClient.delete(`/projects/${projectId}`);
 export const getRequirements = (projectId) => apiClient.get('/requirements', { params: { projectId } });
 export const createRequirement = (payload) => apiClient.post('/requirements', payload);
 export const getDesigns = (projectId) => apiClient.get('/designs', { params: { projectId } });

@@ -82,6 +82,57 @@ app.post('/api/projects', (req, res) => {
   );
 });
 
+app.put('/api/projects/:id', (req, res) => {
+  const projectId = Number(req.params.id);
+  const { name, description, methodology, selectedPhases } = req.body;
+
+  if (!name || !methodology) {
+    return res.status(400).json({ error: 'Project name and methodology are required.' });
+  }
+
+  const phasesText = JSON.stringify(selectedPhases || []);
+
+  db.run(
+    'UPDATE projects SET name = ?, description = ?, methodology = ?, selectedPhases = ? WHERE id = ?',
+    [name, description || '', methodology, phasesText, projectId],
+    function (err) {
+      if (err) {
+        return res.status(500).json({ error: err.message });
+      }
+      if (this.changes === 0) {
+        return res.status(404).json({ error: 'Project not found.' });
+      }
+      db.get('SELECT * FROM projects WHERE id = ?', [projectId], (err2, project) => {
+        if (err2) {
+          return res.status(500).json({ error: err2.message });
+        }
+        res.json(project);
+      });
+    }
+  );
+});
+
+app.delete('/api/projects/:id', (req, res) => {
+  const projectId = Number(req.params.id);
+
+  db.serialize(() => {
+    const relatedTables = ['requirements', 'designs', 'tasks', 'testcases', 'deployments', 'maintenance'];
+    relatedTables.forEach((table) => {
+      db.run(`DELETE FROM ${table} WHERE projectId = ?`, [projectId]);
+    });
+
+    db.run('DELETE FROM projects WHERE id = ?', [projectId], function (err) {
+      if (err) {
+        return res.status(500).json({ error: err.message });
+      }
+      if (this.changes === 0) {
+        return res.status(404).json({ error: 'Project not found.' });
+      }
+      res.json({ success: true });
+    });
+  });
+});
+
 const createReadEndpoints = (path, table, requiredField, defaultValues = {}) => {
   app.get(`/api/${path}`, (req, res) => {
     const projectId = Number(req.query.projectId);
