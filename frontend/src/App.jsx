@@ -424,51 +424,54 @@ function App() {
   };
 
   return (
-    <div className="min-h-screen bg-slate-50 text-slate-900">
-      <div className="mx-auto max-w-8xl px-4 py-8 sm:px-6 lg:px-8">
-        <div className="mb-4 flex items-center justify-end">
-          <Topbar
-            user={user}
-            templates={templates}
-            onLogout={handleLogout}
-            onOpenProfile={() => setIsProfileOpen(true)}
-            onOpenPreferences={() => setIsPrefsOpen(true)}
-            onSearch={(q) => setSearchQuery(q)}
-            onFilterChange={(f) => setSearchFilters(f)}
-            currentFilters={searchFilters}
-          />
-        </div>
-        <div className="grid gap-8 items-start md:grid-cols-[280px_minmax(0,1fr)] md:h-[calc(100vh-5rem)]">
-          <aside className="sticky top-6 self-start w-full max-w-[280px] rounded-[2rem] border border-slate-200 bg-white p-6 shadow-[0_20px_60px_rgba(15,23,42,0.08)] md:top-8">
-            <div>
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">Project Hub</p>
-              <h2 className="mt-4 text-2xl font-semibold text-slate-900">SDLC Manager</h2>
-              <p className="mt-3 text-sm leading-6 text-slate-600">
-                Use the sidebar to navigate phases, review project summaries, and track delivery progress.
-              </p>
-            </div>
+    <div className="min-h-screen bg-slate-50 text-slate-900 flex flex-col">
+      {/* Full-width Topbar */}
+      <Topbar
+        user={user}
+        templates={templates}
+        onLogout={handleLogout}
+        onOpenProfile={() => setIsProfileOpen(true)}
+        onOpenPreferences={() => setIsPrefsOpen(true)}
+        onSearch={(q) => setSearchQuery(q)}
+        onFilterChange={(f) => setSearchFilters(f)}
+        currentFilters={searchFilters}
+      />
+      
+      {/* Main content area */}
+      <div className="flex flex-1 overflow-hidden">
+        {/* Fixed Left Sidebar */}
+        <aside className="fixed left-0 top-[70px] w-[280px] h-[calc(100vh-70px)] rounded-none border-r border-slate-200 bg-white p-4 shadow-[0_20px_60px_rgba(15,23,42,0.08)] md:top-[70px] flex flex-col">
+          <div className="flex-shrink-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">Project Hub</p>
+            <h2 className="mt-2 text-xl font-semibold text-slate-900">SDLC Manager</h2>
+            <p className="mt-2 text-xs leading-5 text-slate-600">
+              Navigate phases and track delivery progress.
+            </p>
+          </div>
 
-            <div className="mt-8">
-              <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500">Navigation</p>
-              <div className="mt-4 space-y-2">
-                {sections.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setSection(item.id)}
-                    className={`w-full rounded-2xl px-4 py-3 text-left text-sm font-medium transition ${
-                      section === item.id
-                        ? 'bg-sky-600 text-white shadow-lg shadow-sky-200/50'
-                        : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
-                    }`}>
-                    {item.label}
-                  </button>
-                ))}
-              </div>
+          <div className="mt-6 flex-1 flex flex-col min-h-0">
+            <p className="text-xs font-semibold uppercase tracking-[0.25em] text-slate-500 flex-shrink-0">Navigation</p>
+            <div className="mt-3 space-y-1 flex-1 overflow-hidden flex flex-col">
+              {sections.map((item) => (
+                <button
+                  key={item.id}
+                  type="button"
+                  onClick={() => setSection(item.id)}
+                  className={`w-full rounded-lg px-3 py-2.5 text-left text-sm font-medium transition flex-shrink-0 ${
+                    section === item.id
+                      ? 'bg-sky-600 text-white shadow-lg shadow-sky-200/50'
+                      : 'bg-slate-100 text-slate-700 hover:bg-slate-200'
+                  }`}>
+                  {item.label}
+                </button>
+              ))}
             </div>
-          </aside>
-          <main className="space-y-8">
+          </div>
+        </aside>
 
+        {/* Main Content with Sidebar Offset */}
+        <main className="flex-1 ml-[280px] overflow-y-auto">
+          <div className="mx-auto w-full px-4 py-8 sm:px-6 lg:px-8">
             {statusMessage && (
               <div className="rounded-2xl border border-amber-200 bg-amber-50 px-5 py-4 text-sm text-amber-900">{statusMessage}</div>
             )}
@@ -1138,47 +1141,50 @@ function App() {
                 )}
               </section>
             )}
+            </div>
           </main>
-          <Modal open={isProfileOpen} onClose={() => setIsProfileOpen(false)} title="Profile">
-            <div className="flex items-center gap-4">
-              <img src={user.avatar} alt="avatar" className="h-16 w-16 rounded-full" />
-              <div>
-                <p className="text-lg font-semibold text-slate-900">{user.name}</p>
-                <p className="text-sm text-slate-600">{user.email}</p>
-              </div>
-            </div>
-            <div className="mt-4 space-y-2">
-              <p className="text-sm text-slate-500">This is a demo profile view.</p>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button onClick={() => setIsProfileOpen(false)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Close</button>
-            </div>
-          </Modal>
-
-          <Modal open={isPrefsOpen} onClose={() => setIsPrefsOpen(false)} title="Preferences">
-            <div className="space-y-4">
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Theme</label>
-                <div className="mt-2 flex gap-2">
-                  <button className="rounded-2xl border border-slate-300 px-3 py-1 text-sm">Light</button>
-                  <button className="rounded-2xl border border-slate-300 px-3 py-1 text-sm">Dark</button>
-                </div>
-              </div>
-              <div>
-                <label className="block text-sm font-medium text-slate-700">Language</label>
-                <select className="mt-2 rounded-2xl border border-slate-300 px-3 py-2 text-sm w-full">
-                  <option>English</option>
-                  <option>Spanish</option>
-                </select>
-              </div>
-            </div>
-            <div className="mt-4 flex justify-end">
-              <button onClick={() => setIsPrefsOpen(false)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Save</button>
-            </div>
-          </Modal>
-          <ChatWidget />
         </div>
-      </div>
+
+      {/* Modals and Chat Widget */}
+      <Modal open={isProfileOpen} onClose={() => setIsProfileOpen(false)} title="Profile">
+        <div className="flex items-center gap-4">
+          <img src={user.avatar} alt="avatar" className="h-16 w-16 rounded-full" />
+          <div>
+            <p className="text-lg font-semibold text-slate-900">{user.name}</p>
+            <p className="text-sm text-slate-600">{user.email}</p>
+          </div>
+        </div>
+        <div className="mt-4 space-y-2">
+          <p className="text-sm text-slate-500">This is a demo profile view.</p>
+        </div>
+        <div className="mt-4 flex justify-end">
+          <button onClick={() => setIsProfileOpen(false)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Close</button>
+        </div>
+      </Modal>
+
+      <Modal open={isPrefsOpen} onClose={() => setIsPrefsOpen(false)} title="Preferences">
+        <div className="space-y-4">
+          <div>
+            <label className="block text-sm font-medium text-slate-700">Theme</label>
+            <div className="mt-2 flex gap-2">
+              <button className="rounded-2xl border border-slate-300 px-3 py-1 text-sm">Light</button>
+              <button className="rounded-2xl border border-slate-300 px-3 py-1 text-sm">Dark</button>
+            </div>
+          </div>
+          <div>
+            <label className="block text-sm font-medium text-slate-700">Language</label>
+            <select className="mt-2 rounded-2xl border border-slate-300 px-3 py-2 text-sm w-full">
+              <option>English</option>
+              <option>Spanish</option>
+            </select>
+          </div>
+        </div>
+        <div className="mt-4 flex justify-end">
+          <button onClick={() => setIsPrefsOpen(false)} className="rounded-2xl bg-sky-600 px-4 py-2 text-sm font-semibold text-white">Save</button>
+        </div>
+      </Modal>
+
+      <ChatWidget />
     </div>
   );
 }
